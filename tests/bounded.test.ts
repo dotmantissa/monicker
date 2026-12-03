@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { MAX_BYTES } from '../src/probe.ts';
+import { MAX_JSON_BYTES as MAX_BYTES } from '../src/domain/json.ts';
 import { readBoundedUtf8 } from '../src/server/bounded.ts';
 
 const encoder = new TextEncoder();
@@ -25,7 +25,7 @@ test('stops and cancels a stream when another byte would exceed the limit', asyn
     },
     cancel() { cancelled = true; },
   });
-  await assert.rejects(readBoundedUtf8({ body }, new AbortController().signal), { message: 'FILE_TOO_LARGE' });
+  await assert.rejects(readBoundedUtf8({ body }, new AbortController().signal), { message: 'JSON_TOO_LARGE' });
   assert.equal(cancelled, true);
 });
 

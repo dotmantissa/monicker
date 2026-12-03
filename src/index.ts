@@ -1,7 +1,8 @@
 import Resolver from '@forge/resolver';
-import { probePlatform } from './server/bitbucket.ts';
+import { createBitbucketSource } from './server/bitbucket.ts';
+import { scanRelease } from './server/snapshot.ts';
 
 const resolver = new Resolver();
-resolver.define('probePlatform', ({ context }) => probePlatform(context));
+resolver.define('scan', ({ context, payload }) => scanRelease(createBitbucketSource(context), payload?.showValues === true));
 
 export const handler = resolver.getDefinitions();

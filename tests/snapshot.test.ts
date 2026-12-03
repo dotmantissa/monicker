@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { RequestProductMethod } from '@forge/api';
-import { createBitbucketSource } from '../src/server/bitbucket.ts';
-import { scanRelease } from '../src/server/snapshot.ts';
+import { createBitbucketSource } from '../src/server/bitbucket';
+import { scanRelease } from '../src/server/snapshot';
 
 const workspace = '{11111111-1111-1111-1111-111111111111}';
 const repo = '{22222222-2222-2222-2222-222222222222}';

@@ -1,9 +1,9 @@
 import { execFileSync } from 'node:child_process';
 import { basename } from 'node:path';
-import { ContractError, MAX_JSON_BYTES } from '../src/domain/json.ts';
-import { isSha, POLICY_PATH, validBranch, validConfigPath } from '../src/domain/policy.ts';
-import { SourceError, type RepositorySource } from '../src/server/source.ts';
-import { gitEnvironment } from './git-env.ts';
+import { ContractError, MAX_JSON_BYTES } from '../src/domain/json';
+import { isSha, POLICY_PATH, validBranch, validConfigPath } from '../src/domain/policy';
+import { SourceError, type RepositorySource } from '../src/server/source';
+import { gitEnvironment } from './git-env';
 
 export function gitSource(directory: string, defaultBranch: string): RepositorySource {
   function git(...args: string[]) {

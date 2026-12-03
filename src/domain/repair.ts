@@ -1,5 +1,5 @@
-import { evaluateCandidate, type Contract, type Decision } from './evaluate.ts';
-import { equal, isObject, isScalar, lookup, pointerTokens, scalarType, type Json, type Scalar } from './json.ts';
+import { evaluateCandidate, type Contract, type Decision } from './evaluate';
+import { equal, isObject, isScalar, lookup, pointerTokens, scalarType, type Json, type Scalar } from './json';
 
 export type Operation = { op: 'test' | 'replace'; path: string; value: Scalar };
 export type Repair = { operations: Operation[]; changes: { pointer: string; before: Scalar; after: Scalar }[] };

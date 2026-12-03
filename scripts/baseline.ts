@@ -1,12 +1,12 @@
 import { execFileSync } from 'node:child_process';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { ContractError, parseJson } from '../src/domain/json.ts';
-import { POLICY_PATH, readPolicy } from '../src/domain/policy.ts';
-import type { Operation } from '../src/domain/repair.ts';
-import type { ScanBranch } from '../src/scan.ts';
-import { SourceError } from '../src/server/source.ts';
-import { gitSource } from './git-source.ts';
+import { ContractError, parseJson } from '../src/domain/json';
+import { POLICY_PATH, readPolicy } from '../src/domain/policy';
+import type { Operation } from '../src/domain/repair';
+import type { ScanBranch } from '../src/scan';
+import { SourceError } from '../src/server/source';
+import { gitSource } from './git-source';
 
 type BaselineReport = { policySha: string; fixSha: string; configPath: string; checkedAt: string;
   branches: (Pick<ScanBranch, 'branch' | 'sha' | 'status'> & { review?: { purpose: 'review-only'; operations: Operation[] } })[] };

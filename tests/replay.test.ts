@@ -4,10 +4,10 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { test } from 'node:test';
-import { runBaseline } from '../scripts/baseline.ts';
-import { gitSource } from '../scripts/git-source.ts';
-import { prepareRepair } from '../src/server/prepare.ts';
-import { scanRelease } from '../src/server/snapshot.ts';
+import { runBaseline } from '../scripts/baseline';
+import { gitSource } from '../scripts/git-source';
+import { prepareRepair } from '../src/server/prepare';
+import { scanRelease } from '../src/server/snapshot';
 
 const expiresAt = '2026-12-17T12:00:00.000Z';
 const cutoff = Date.parse(expiresAt);
@@ -19,7 +19,7 @@ test('replays real Git history with the app engine and a separate Git + jq compa
   const directory = join(scratch, 'billing');
   const env = { ...process.env, GIT_AUTHOR_NAME: 'Monicker Test', GIT_COMMITTER_NAME: 'Monicker Test',
     GIT_AUTHOR_EMAIL: 'fixtures@example.invalid', GIT_COMMITTER_EMAIL: 'fixtures@example.invalid' };
-  const { policy, fix, parent } = JSON.parse(execFileSync(process.execPath, [resolve(import.meta.dirname, '../scripts/seed-fixture.ts'), directory, expiresAt],
+  const { policy, fix, parent } = JSON.parse(execFileSync(process.execPath, ['--import', 'tsx', resolve(import.meta.dirname, '../scripts/seed-fixture.ts'), directory, expiresAt],
     { env, encoding: 'utf-8' }));
   const source = gitSource(directory, 'main');
   const initial = await scanRelease(source, false, beforeExpiry);

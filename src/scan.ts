@@ -1,6 +1,6 @@
-import type { Decision, Field } from './domain/evaluate.ts';
-import type { DomainIssue } from './domain/json.ts';
-import type { Operation, Repair } from './domain/repair.ts';
+import type { Decision, Field } from './domain/evaluate';
+import type { DomainIssue } from './domain/json';
+import type { Operation, Repair } from './domain/repair';
 
 export type ReadIssue = 'INVALID_CONTEXT' | 'ACCESS_DENIED' | 'NOT_FOUND' | 'RETRY_LATER' | 'UNEXPECTED_RESPONSE'
   | 'STREAM_UNAVAILABLE' | 'TIMED_OUT' | 'REQUEST_LIMIT' | 'NOT_A_RAW_FILE' | 'DEFAULT_BRANCH_UNAVAILABLE'

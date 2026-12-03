@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { applyGuarded } from '../src/domain/repair.ts';
-import { POLICY_PATH } from '../src/domain/policy.ts';
-import { prepareRepair } from '../src/server/prepare.ts';
-import { scanRelease } from '../src/server/snapshot.ts';
-import { SourceError, type RepositorySource } from '../src/server/source.ts';
+import { applyGuarded } from '../src/domain/repair';
+import { POLICY_PATH } from '../src/domain/policy';
+import { prepareRepair } from '../src/server/prepare';
+import { scanRelease } from '../src/server/snapshot';
+import { SourceError, type RepositorySource } from '../src/server/source';
 
 const policySha = '1'.repeat(40);
 const candidateSha = '2'.repeat(40);

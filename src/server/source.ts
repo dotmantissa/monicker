@@ -1,4 +1,4 @@
-import type { ReadIssue, Repository } from '../scan.ts';
+import type { ReadIssue, Repository } from '../scan';
 
 export interface RepositorySource {
   repository(): Promise<Repository>;

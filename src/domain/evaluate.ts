@@ -1,5 +1,5 @@
-import { ContractError, equal, isObject, isScalar, lookup, pointer, pointerTokens, scalarType, type Json, type Scalar } from './json.ts';
-import { MAX_FIELDS, type Exception, type Policy } from './policy.ts';
+import { ContractError, equal, isObject, isScalar, lookup, pointer, pointerTokens, scalarType, type Json, type Scalar } from './json';
+import { MAX_FIELDS, type Exception, type Policy } from './policy';
 
 export type Change = { pointer: string; before: Scalar; fix: Scalar };
 export type Contract = { policy: Policy; changes: Change[] };

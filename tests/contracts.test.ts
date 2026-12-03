@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { bindContract, evaluateCandidate } from '../src/domain/evaluate.ts';
-import { equal, MAX_DEPTH, MAX_JSON_BYTES, parseJson, pointerTokens } from '../src/domain/json.ts';
-import { readPolicy } from '../src/domain/policy.ts';
+import { bindContract, evaluateCandidate } from '../src/domain/evaluate';
+import { equal, MAX_DEPTH, MAX_JSON_BYTES, parseJson, pointerTokens } from '../src/domain/json';
+import { readPolicy } from '../src/domain/policy';
 
 const raw = (text: string) => new TextEncoder().encode(text);
 const parse = (text: string) => parseJson(raw(text));

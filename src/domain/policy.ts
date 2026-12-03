@@ -1,4 +1,4 @@
-import { ContractError, isObject, isScalar, parseJson, pointerTokens, type JsonObject, type Scalar } from './json.ts';
+import { ContractError, isObject, isScalar, parseJson, pointerTokens, type JsonObject, type Scalar } from './json';
 
 export const POLICY_PATH = '.monicker/policy.json';
 export const MAX_FIELDS = 20;

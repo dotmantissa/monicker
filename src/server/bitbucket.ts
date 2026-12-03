@@ -1,10 +1,10 @@
 import { setTimeout as delay } from 'node:timers/promises';
 import api, { HttpError, NeedsAuthenticationError, route, type APIResponse, type RequestProductMethod, type Route } from '@forge/api';
-import { ContractError, MAX_JSON_BYTES } from '../domain/json.ts';
-import { isSha, POLICY_PATH, validBranch, validConfigPath } from '../domain/policy.ts';
-import type { Repository } from '../scan.ts';
-import { discardBody, readBoundedUtf8 } from './bounded.ts';
-import { SourceError, type RepositorySource } from './source.ts';
+import { ContractError, MAX_JSON_BYTES } from '../domain/json';
+import { isSha, POLICY_PATH, validBranch, validConfigPath } from '../domain/policy';
+import type { Repository } from '../scan';
+import { discardBody, readBoundedUtf8 } from './bounded';
+import { SourceError, type RepositorySource } from './source';
 
 export const MAX_REQUESTS = 18;
 const CONCURRENCY = 3;

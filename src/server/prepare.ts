@@ -1,9 +1,9 @@
-import { evaluateCandidate } from '../domain/evaluate.ts';
-import { isSha, validBranch } from '../domain/policy.ts';
-import { planRepair } from '../domain/repair.ts';
-import type { RepairRequest, RepairResult, ScanHeader } from '../scan.ts';
-import { activeExpiries, repairSnapshot, snapshots, SnapshotError, step } from './snapshot.ts';
-import type { RepositorySource } from './source.ts';
+import { evaluateCandidate } from '../domain/evaluate';
+import { isSha, validBranch } from '../domain/policy';
+import { planRepair } from '../domain/repair';
+import type { RepairRequest, RepairResult, ScanHeader } from '../scan';
+import { activeExpiries, repairSnapshot, snapshots, SnapshotError, step } from './snapshot';
+import type { RepositorySource } from './source';
 
 class StaleSnapshot extends Error {}
 

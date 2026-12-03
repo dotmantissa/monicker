@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { Readable } from 'node:stream';
 import { test } from 'node:test';
-import { MAX_JSON_BYTES as MAX_BYTES } from '../src/domain/json.ts';
-import { readBoundedUtf8 } from '../src/server/bounded.ts';
+import { MAX_JSON_BYTES as MAX_BYTES } from '../src/domain/json';
+import { readBoundedUtf8 } from '../src/server/bounded';
 
 const encoder = new TextEncoder();
 

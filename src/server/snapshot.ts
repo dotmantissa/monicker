@@ -1,10 +1,10 @@
 import { createHash } from 'node:crypto';
 import { NeedsAuthenticationError } from '@forge/api';
-import { bindContract, evaluateCandidate, type Contract, type Field } from '../domain/evaluate.ts';
-import { ContractError, parseJson, type Json } from '../domain/json.ts';
-import { POLICY_PATH, readPolicy } from '../domain/policy.ts';
-import type { Phase, Problem, RepairRequest, Repository, ScanBranch, ScanField, ScanHeader, ScanResult } from '../scan.ts';
-import { SourceError, type RepositorySource } from './source.ts';
+import { bindContract, evaluateCandidate, type Contract, type Field } from '../domain/evaluate';
+import { ContractError, parseJson, type Json } from '../domain/json';
+import { POLICY_PATH, readPolicy } from '../domain/policy';
+import type { Phase, Problem, RepairRequest, Repository, ScanBranch, ScanField, ScanHeader, ScanResult } from '../scan';
+import { SourceError, type RepositorySource } from './source';
 
 export class SnapshotError extends Error {
   readonly problem: Problem;

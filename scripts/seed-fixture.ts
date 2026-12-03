@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { gitEnvironment } from './git-env.ts';
+import { gitEnvironment } from './git-env';
 
 const [destination, expiry = new Date(Date.now() + 7 * 86_400_000).toISOString()] = process.argv.slice(2);
 if (!destination || process.argv.length > 4 || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(expiry)

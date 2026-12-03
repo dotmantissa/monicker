@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import ForgeReconciler, { Button, Code, CodeBlock, DynamicTable, Heading, Inline, Link, Lozenge, SectionMessage, Stack, Text } from '@forge/react';
 import { invoke } from '@forge/bridge';
-import { POLICY_PATH } from '../domain/policy.ts';
-import type { Scalar } from '../domain/json.ts';
-import { fileUrl, type Problem, type RepairRequest, type RepairResult, type ScanBranch, type ScanField, type ScanHeader, type ScanResult } from '../scan.ts';
+import { POLICY_PATH } from '../domain/policy';
+import type { Scalar } from '../domain/json';
+import { fileUrl, type Problem, type RepairRequest, type RepairResult, type ScanBranch, type ScanField, type ScanHeader, type ScanResult } from '../scan';
 
 const branchLabels = {
   'needs-repair': 'Needs repair', 'manual-review': 'Manual review', 'matches-contract': 'Matches contract',

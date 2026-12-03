@@ -1,6 +1,6 @@
 import { Readable } from 'node:stream';
-import { ContractError, MAX_JSON_BYTES } from '../domain/json.ts';
-import { SourceError } from './source.ts';
+import { ContractError, MAX_JSON_BYTES } from '../domain/json';
+import { SourceError } from './source';
 
 export async function readBoundedUtf8(response: object, signal: AbortSignal) {
   const body: unknown = Reflect.get(response, 'body');

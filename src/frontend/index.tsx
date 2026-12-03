@@ -1,9 +1,9 @@
-import { useState } from 'react';
-import ForgeReconciler, { Button, Code, DynamicTable, Heading, Inline, Link, Lozenge, SectionMessage, Stack, Text } from '@forge/react';
+import { useEffect, useState } from 'react';
+import ForgeReconciler, { Button, Code, CodeBlock, DynamicTable, Heading, Inline, Link, Lozenge, SectionMessage, Stack, Text } from '@forge/react';
 import { invoke } from '@forge/bridge';
 import { POLICY_PATH } from '../domain/policy.ts';
 import type { Scalar } from '../domain/json.ts';
-import { fileUrl, type Problem, type ScanBranch, type ScanField, type ScanHeader, type ScanResult } from '../scan.ts';
+import { fileUrl, type Problem, type RepairRequest, type RepairResult, type ScanBranch, type ScanField, type ScanHeader, type ScanResult } from '../scan.ts';
 
 const branchLabels = {
   'needs-repair': 'Needs repair', 'manual-review': 'Manual review', 'matches-contract': 'Matches contract',
@@ -79,7 +79,7 @@ function Evidence({ field }: { field: ScanField }) {
   );
 }
 
-function BranchDetail({ branch, header }: { branch: ScanBranch; header: ScanHeader }) {
+function BranchDetail({ branch, header, openRepair }: { branch: ScanBranch; header: ScanHeader; openRepair: (snapshot: RepairRequest) => void }) {
   const [expanded, setExpanded] = useState(false);
   const { sha, status, problem } = branch;
   const { repository, configPath } = header;
@@ -94,21 +94,107 @@ function BranchDetail({ branch, header }: { branch: ScanBranch; header: ScanHead
       {!problem && status === 'manual-review' && <Text>Inspect the unverified pointer or exception before changing this branch.</Text>}
       {branch.fields.length > 0 && <Button onClick={() => setExpanded(!expanded)}>{expanded ? 'Hide evidence' : 'Show evidence'}</Button>}
       {expanded && branch.fields.map(field => <Evidence key={field.pointer} field={field} />)}
+      {branch.snapshot && <Button onClick={() => openRepair(branch.snapshot!)}>Review repair for {branch.branch}</Button>}
     </Stack>
   );
 }
 
 const priority: Record<ScanBranch['status'], number> = { 'needs-repair': 0, 'manual-review': 1, 'matches-contract': 2 };
 
+function RepairPanel({ snapshot, close }: { snapshot: RepairRequest; close: () => void }) {
+  const [result, setResult] = useState<RepairResult | null>(null);
+  const [running, setRunning] = useState(false);
+  const [showExport, setShowExport] = useState(false);
+  const [expiresAfter, setExpiresAfter] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (expiresAfter === null) return;
+    let timer: ReturnType<typeof setTimeout>;
+    function waitForExpiry(remaining: number) {
+      if (remaining <= 0) {
+        setResult({ status: 'blocked', code: 'STALE_SNAPSHOT' });
+        setShowExport(false);
+        return;
+      }
+      const start = performance.now();
+      timer = setTimeout(() => waitForExpiry(remaining - (performance.now() - start)), Math.min(remaining, 2 ** 31 - 1));
+    }
+    waitForExpiry(expiresAfter);
+    return () => clearTimeout(timer);
+  }, [expiresAfter]);
+
+  async function prepare(exportRequested: boolean) {
+    setRunning(true);
+    setShowExport(false);
+    setExpiresAfter(null);
+    setResult(null);
+    const start = performance.now();
+    try {
+      const latest = await call<RepairResult>('prepareRepair', snapshot);
+      if (latest.status === 'ready') {
+        const { nextExceptionExpiry, checkedAt } = latest.envelope;
+        if (nextExceptionExpiry) {
+          const remaining = Date.parse(nextExceptionExpiry) - Date.parse(checkedAt) - (performance.now() - start);
+          if (remaining <= 0) {
+            setResult({ status: 'blocked', code: 'STALE_SNAPSHOT' });
+            return;
+          }
+          setExpiresAfter(remaining);
+        }
+        setShowExport(exportRequested);
+      }
+      setResult(latest);
+    } catch {
+      setResult({ status: 'blocked', code: 'SOURCE_UNVERIFIED' });
+    } finally {
+      setRunning(false);
+    }
+  }
+
+  return <Stack space="space.100">
+    <Heading as="h2">Repair review: {snapshot.branch}</Heading>
+    <Text>This preview shows repository values. Monicker never writes to Bitbucket.</Text>
+    <Inline space="space.100" shouldWrap>
+      {result === null && <Button appearance="primary" onClick={() => prepare(false)} isDisabled={running}>
+        {running ? 'Rechecking Bitbucket…' : 'Show guarded preview'}
+      </Button>}
+      <Button onClick={close}>Close repair review</Button>
+    </Inline>
+    {result?.status === 'blocked' && <SectionMessage title="Repair not available" appearance="warning">
+      <Text>{result.code === 'STALE_SNAPSHOT' ? 'A ref or active exception changed. Scan branches again before reviewing a repair.'
+        : 'The latest branch or policy could not support a repair. Scan again and inspect the latest evidence.'} <Code>{result.code}</Code></Text>
+      {result.problem && <ProblemText problem={result.problem} />}
+    </SectionMessage>}
+    {result?.status === 'ready' && <>
+      <Text>Path: <Code>{result.envelope.path}</Code></Text>
+      <Text>Policy commit: <Code>{result.envelope.policySha}</Code></Text>
+      <Text>Fix commit: <Code>{result.envelope.fixSha}</Code></Text>
+      <Text>Candidate commit: <Code>{result.envelope.candidateSha}</Code></Text>
+      <Text>Checked: <Code>{result.envelope.checkedAt}</Code></Text>
+      {result.envelope.nextExceptionExpiry && <Text>Next relevant exception expiry: <Code>{result.envelope.nextExceptionExpiry}</Code></Text>}
+      {result.changes.map(change => <Text key={change.pointer}><Code>{change.pointer}</Code>: <Code>{valueText(change.before)}</Code> → <Code>{valueText(change.after)}</Code></Text>)}
+      <SectionMessage title="Review only" appearance="information">
+        <Text>Patch tests guard the checked fields, not Git refs. Copied JSON is historical and cannot be revoked. Rescan before using it on a different or newer checkout.</Text>
+      </SectionMessage>
+      {!showExport && <Button onClick={() => prepare(true)}>Recheck and show review JSON</Button>}
+      {showExport && <><Text>Copy this envelope only if it is safe to share the repository values.</Text>
+        <CodeBlock language="json" text={JSON.stringify(result.envelope, null, 2)} shouldWrapLongLines />
+      </>}
+    </>}
+  </Stack>;
+}
+
 function App() {
   const [running, setRunning] = useState(false);
   const [result, setResult] = useState<ScanResult | null>(null);
   const [error, setError] = useState(false);
   const [showValues, setShowValues] = useState(false);
+  const [repair, setRepair] = useState<RepairRequest | null>(null);
 
   async function scan(values: boolean) {
     setRunning(true);
     setResult(null);
+    setRepair(null);
     setError(false);
     setShowValues(values);
     try { setResult(await call<ScanResult>('scan', { showValues: values })); }
@@ -137,7 +223,8 @@ function App() {
         </SectionMessage> : <Text>{result.branches.filter(branch => branch.status === 'needs-repair').length} need repair · {result.branches.filter(branch => branch.status === 'manual-review').length} need manual review · {result.branches.filter(branch => branch.status === 'matches-contract').length} match the contract</Text>}
         <DecisionMatrix branches={result.branches} />
         {[...result.branches].sort((left, right) => priority[left.status] - priority[right.status]).map(branch =>
-          <BranchDetail key={branch.branch} branch={branch} header={result.header} />)}
+          <BranchDetail key={branch.branch} branch={branch} header={result.header} openRepair={setRepair} />)}
+        {repair && <RepairPanel key={repair.snapshotId} snapshot={repair} close={() => setRepair(null)} />}
         <Text>Results describe the selected source file at pinned commits, not runtime behavior or release approval.</Text>
       </>}
     </Stack>

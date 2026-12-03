@@ -1,4 +1,4 @@
-import { ContractError, equal, isObject, isScalar, lookup, pointer, scalarType, type Json, type Scalar } from './json.ts';
+import { ContractError, equal, isObject, isScalar, lookup, pointer, pointerTokens, scalarType, type Json, type Scalar } from './json.ts';
 import { MAX_FIELDS, type Exception, type Policy } from './policy.ts';
 
 export type Change = { pointer: string; before: Scalar; fix: Scalar };
@@ -29,7 +29,9 @@ export function bindContract(policy: Policy, parent: Json, fix: Json): Contract 
       throw new ContractError('UNSUPPORTED_DELTA');
     }
     if (changes.length >= MAX_FIELDS) throw new ContractError('DELTA_LIMIT');
-    changes.push({ pointer: pointer(tokens), before, fix: after });
+    const path = pointer(tokens);
+    pointerTokens(path);
+    changes.push({ pointer: path, before, fix: after });
   }
   visit(parent, fix, []);
   if (!changes.length) throw new ContractError('EMPTY_DELTA');

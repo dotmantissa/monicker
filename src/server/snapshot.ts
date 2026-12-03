@@ -1,8 +1,9 @@
+import { createHash } from 'node:crypto';
 import { NeedsAuthenticationError } from '@forge/api';
 import { bindContract, evaluateCandidate, type Contract, type Field } from '../domain/evaluate.ts';
 import { ContractError, parseJson, type Json } from '../domain/json.ts';
 import { POLICY_PATH, readPolicy } from '../domain/policy.ts';
-import type { Phase, Problem, Repository, ScanBranch, ScanField, ScanHeader, ScanResult } from '../scan.ts';
+import type { Phase, Problem, RepairRequest, Repository, ScanBranch, ScanField, ScanHeader, ScanResult } from '../scan.ts';
 import { SourceError, type RepositorySource } from './source.ts';
 
 export class SnapshotError extends Error {
@@ -28,6 +29,18 @@ export type Authority = {
   parentSha: string;
   contract: Contract;
 };
+
+export function activeExpiries(authority: Authority, branch: string, now: number) {
+  return authority.contract.policy.exceptions.filter(rule => rule.branch === branch && now < Date.parse(rule.expiresAt))
+    .map(rule => rule.expiresAt).sort();
+}
+
+export function repairSnapshot(authority: Authority, branch: string, candidateSha: string, now: number): RepairRequest {
+  const { repository, policySha, contract } = authority;
+  const snapshotId = createHash('sha256').update(JSON.stringify([repository.id, repository.defaultBranch,
+    policySha, contract.policy.fixCommit, branch, candidateSha, activeExpiries(authority, branch, now)])).digest('hex');
+  return { branch, candidateSha, defaultBranch: repository.defaultBranch, policySha, snapshotId };
+}
 
 export function snapshots(source: RepositorySource) {
   const files = new Map<string, Promise<Uint8Array>>();
@@ -92,7 +105,8 @@ export async function scanRelease(source: RepositorySource, showValues: boolean,
       if (!entry.ok) return { branch: entry.branch, ...(entry.sha && { sha: entry.sha }), problem: entry.problem,
         fields: [], status: 'manual-review' };
       const result = evaluateCandidate(contract, entry.branch, entry.candidate, now);
-      return { branch: entry.branch, sha: entry.sha, status: result.status, fields: result.fields.map(field => visibleField(field, showValues)) };
+      return { branch: entry.branch, sha: entry.sha, status: result.status, fields: result.fields.map(field => visibleField(field, showValues)),
+        ...(result.status === 'needs-repair' && { snapshot: repairSnapshot(authority, entry.branch, entry.sha, now) }) };
     });
     return { header, checkedAt: new Date(now).toISOString(), branches };
   } catch (error) {

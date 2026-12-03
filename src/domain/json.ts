@@ -1,5 +1,6 @@
 export const MAX_JSON_BYTES = 64 * 1024;
 export const MAX_DEPTH = 16;
+const MAX_POINTER_BYTES = 2048;
 
 export type Scalar = null | boolean | number | string;
 export type Json = Scalar | Json[] | JsonObject;
@@ -127,7 +128,9 @@ export function pointer(tokens: string[]) {
 }
 
 export function pointerTokens(path: string): string[] {
-  if (!path.startsWith('/') || /~(?![01])/.test(path)) throw new ContractError('UNSAFE_PATH');
+  if (!path.startsWith('/') || /~(?![01])/.test(path) || new TextEncoder().encode(path).byteLength > MAX_POINTER_BYTES) {
+    throw new ContractError('UNSAFE_PATH');
+  }
   const tokens = path.slice(1).split('/').map(token => token.replaceAll('~1', '/').replaceAll('~0', '~'));
   if (tokens.length > MAX_DEPTH || !tokens.every(safeKey) || pointer(tokens) !== path) throw new ContractError('UNSAFE_PATH');
   return tokens;

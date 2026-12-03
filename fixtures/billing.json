@@ -1,0 +1,5 @@
+{
+  "refund": { "scale": 0, "enabled": true },
+  "archive": { "refund": { "scale": 2 } },
+  "limits": { "daily": 40, "regions": ["eu", "us"] }
+}

@@ -1,8 +1,9 @@
 import { setTimeout as delay } from 'node:timers/promises';
 import api, { HttpError, NeedsAuthenticationError, route, type APIResponse, type RequestProductMethod, type Route } from '@forge/api';
+import { ContractError, MAX_JSON_BYTES } from '../domain/json.ts';
 import { isSha, POLICY_PATH, validBranch, validConfigPath } from '../domain/policy.ts';
 import type { Repository } from '../scan.ts';
-import { readBoundedUtf8 } from './bounded.ts';
+import { discardBody, readBoundedUtf8 } from './bounded.ts';
 import { SourceError, type RepositorySource } from './source.ts';
 
 export const MAX_REQUESTS = 18;
@@ -10,7 +11,7 @@ const CONCURRENCY = 3;
 const DEADLINE_MS = 9_000;
 
 type RepositoryContext = { workspaceId?: unknown; extension?: { repository?: { uuid?: unknown } } };
-type RouteType = 'repository' | 'ref' | 'commit' | 'file';
+type RouteType = 'repository' | 'ref' | 'commit' | 'file-meta' | 'file';
 
 function uuid(value: unknown) {
   const match = typeof value === 'string'
@@ -36,11 +37,6 @@ function withinDeadline<T>(work: () => Promise<T>, signal: AbortSignal): Promise
       return work();
     }).then(resolve, reject).then(() => signal.removeEventListener('abort', timeout));
   });
-}
-
-function discard(response: APIResponse) {
-  const body: unknown = Reflect.get(response, 'body');
-  if (body instanceof ReadableStream && !body.locked) void body.cancel().catch(() => undefined);
 }
 
 export function createBitbucketSource(
@@ -72,7 +68,14 @@ export function createBitbucketSource(
         calls++;
         let response: APIResponse;
         try {
-          response = await withinDeadline(() => request(path, { method: 'GET', redirect: 'manual', signal }), signal);
+          response = await withinDeadline(async () => {
+            const received = await request(path, { method: 'GET', redirect: 'manual', signal });
+            if (signal.aborted) {
+              discardBody(received);
+              throw new SourceError('TIMED_OUT');
+            }
+            return received;
+          }, signal);
         } catch (error) {
           if (error instanceof NeedsAuthenticationError || error instanceof SourceError) throw error;
           if (error instanceof HttpError && error.status) throw httpError(error.status);
@@ -81,18 +84,14 @@ export function createBitbucketSource(
         status = response.status;
         if ([502, 503, 504].includes(status) && !retried && calls < MAX_REQUESTS && performance.now() - started < DEADLINE_MS - 1000) {
           retried = true;
-          discard(response);
+          discardBody(response);
           try { await delay(150, undefined, { signal }); }
           catch { throw new SourceError('TIMED_OUT'); }
           continue;
         }
         if (status !== 200) {
-          discard(response);
+          discardBody(response);
           throw httpError(status);
-        }
-        if (kind === 'file' && !/^attachment(?:\s*;|\s*$)/i.test(response.headers.get('content-disposition') ?? '')) {
-          discard(response);
-          throw new SourceError('NOT_A_RAW_FILE');
         }
         return await withinDeadline(() => readBoundedUtf8(response, signal), signal);
       }
@@ -135,7 +134,14 @@ export function createBitbucketSource(
       if (!isSha(sha) || (path !== POLICY_PATH && !validConfigPath(path))) throw new SourceError('UNEXPECTED_RESPONSE');
       const base = route`${prefix()}/src/${sha}`;
       const rawPath = path.split('/').reduce((last, segment) => route`${last}/${encodeURIComponent(segment)}`, base);
-      return (await get('file', rawPath)).raw;
+      const info = await metadata('file-meta', route`${rawPath}?format=meta`);
+      if (info?.type !== 'commit_file' || info.path !== path || info.commit?.hash !== sha
+        || !Array.isArray(info.attributes) || !info.attributes.every((attribute: unknown) => attribute === 'executable')
+        || !Number.isSafeInteger(info.size) || info.size < 0) throw new SourceError('NOT_A_RAW_FILE');
+      if (info.size > MAX_JSON_BYTES) throw new ContractError('JSON_TOO_LARGE');
+      const { raw } = await get('file', rawPath);
+      if (raw.byteLength !== info.size) throw new SourceError('UNEXPECTED_RESPONSE');
+      return raw;
     },
   };
 }

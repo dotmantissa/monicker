@@ -79,9 +79,10 @@ function Evidence({ field }: { field: ScanField }) {
   );
 }
 
-function BranchDetail({ branch, header, openRepair }: { branch: ScanBranch; header: ScanHeader; openRepair: (snapshot: RepairRequest) => void }) {
-  const [expanded, setExpanded] = useState(false);
-  const { sha, status, problem } = branch;
+function BranchDetail({ branch, header, showValues, repair, openRepair, closeRepair }: { branch: ScanBranch; header: ScanHeader;
+  showValues: boolean; repair: RepairRequest | null; openRepair: (snapshot: RepairRequest) => void; closeRepair: () => void }) {
+  const [expanded, setExpanded] = useState(showValues);
+  const { sha, status, problem, snapshot } = branch;
   const { repository, configPath } = header;
   return (
     <Stack space="space.100">
@@ -90,11 +91,13 @@ function BranchDetail({ branch, header, openRepair }: { branch: ScanBranch; head
         <Lozenge appearance={appearances[status]}>{branchLabels[status]}</Lozenge>
       </Inline>
       {sha && <Text>Candidate commit: {repository && configPath ? <Link href={fileUrl(repository, sha, configPath)}>{sha}</Link> : <Code>{sha}</Code>}</Text>}
+      {!sha && repository && <Text><Link href={`${repository.url}/branch/${encodeURIComponent(branch.branch)}`}>Inspect branch in Bitbucket</Link></Text>}
       {problem && <ProblemText problem={problem} />}
       {!problem && status === 'manual-review' && <Text>Inspect the unverified pointer or exception before changing this branch.</Text>}
       {branch.fields.length > 0 && <Button onClick={() => setExpanded(!expanded)}>{expanded ? 'Hide evidence' : 'Show evidence'}</Button>}
       {expanded && branch.fields.map(field => <Evidence key={field.pointer} field={field} />)}
-      {branch.snapshot && <Button onClick={() => openRepair(branch.snapshot!)}>Review repair for {branch.branch}</Button>}
+      {snapshot && repair?.snapshotId !== snapshot.snapshotId && <Button onClick={() => openRepair(snapshot)}>Review repair for {branch.branch}</Button>}
+      {repair && repair.snapshotId === snapshot?.snapshotId && <RepairPanel key={repair.snapshotId} snapshot={repair} close={closeRepair} />}
     </Stack>
   );
 }
@@ -223,8 +226,8 @@ function App() {
         </SectionMessage> : <Text>{result.branches.filter(branch => branch.status === 'needs-repair').length} need repair · {result.branches.filter(branch => branch.status === 'manual-review').length} need manual review · {result.branches.filter(branch => branch.status === 'matches-contract').length} match the contract</Text>}
         <DecisionMatrix branches={result.branches} />
         {[...result.branches].sort((left, right) => priority[left.status] - priority[right.status]).map(branch =>
-          <BranchDetail key={branch.branch} branch={branch} header={result.header} openRepair={setRepair} />)}
-        {repair && <RepairPanel key={repair.snapshotId} snapshot={repair} close={() => setRepair(null)} />}
+          <BranchDetail key={branch.branch} branch={branch} header={result.header} showValues={showValues}
+            repair={repair} openRepair={setRepair} closeRepair={() => setRepair(null)} />)}
         <Text>Results describe the selected source file at pinned commits, not runtime behavior or release approval.</Text>
       </>}
     </Stack>

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { Readable } from 'node:stream';
 import { test } from 'node:test';
 import { MAX_JSON_BYTES as MAX_BYTES } from '../src/domain/json.ts';
 import { readBoundedUtf8 } from '../src/server/bounded.ts';
@@ -43,4 +44,12 @@ test('cancels a pending body read on abort', async () => {
   abort.abort();
   await assert.rejects(result, { message: 'TIMED_OUT' });
   assert.equal(cancelled, true);
+});
+
+test('reads a Node byte stream and destroys an oversized one', async () => {
+  const body = Readable.from([Buffer.from('{"value":2}')], { objectMode: false });
+  assert.equal((await readBoundedUtf8({ body }, new AbortController().signal)).text, '{"value":2}');
+  const oversized = Readable.from([Buffer.alloc(MAX_BYTES), Buffer.alloc(1)], { objectMode: false });
+  await assert.rejects(readBoundedUtf8({ body: oversized }, new AbortController().signal), { message: 'JSON_TOO_LARGE' });
+  assert.equal(oversized.destroyed, true);
 });

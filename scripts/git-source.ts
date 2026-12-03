@@ -3,12 +3,13 @@ import { basename } from 'node:path';
 import { ContractError, MAX_JSON_BYTES } from '../src/domain/json.ts';
 import { isSha, POLICY_PATH, validBranch, validConfigPath } from '../src/domain/policy.ts';
 import { SourceError, type RepositorySource } from '../src/server/source.ts';
+import { gitEnvironment } from './git-env.ts';
 
 export function gitSource(directory: string, defaultBranch: string): RepositorySource {
   function git(...args: string[]) {
     try {
       return execFileSync('git', ['-C', directory, ...args], {
-        env: { ...process.env, GIT_NO_REPLACE_OBJECTS: '1' }, maxBuffer: MAX_JSON_BYTES * 2,
+        env: gitEnvironment(), maxBuffer: MAX_JSON_BYTES * 2,
         stdio: ['ignore', 'pipe', 'pipe'], timeout: 5000,
       });
     } catch {

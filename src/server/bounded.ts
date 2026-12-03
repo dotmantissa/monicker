@@ -1,11 +1,13 @@
+import { Readable } from 'node:stream';
 import { ContractError, MAX_JSON_BYTES } from '../domain/json.ts';
 import { SourceError } from './source.ts';
 
 export async function readBoundedUtf8(response: object, signal: AbortSignal) {
   const body: unknown = Reflect.get(response, 'body');
-  if (!(body instanceof ReadableStream)) throw new SourceError('STREAM_UNAVAILABLE');
+  const stream = body instanceof ReadableStream ? body : body instanceof Readable ? Readable.toWeb(body) : null;
+  if (!stream) throw new SourceError('STREAM_UNAVAILABLE');
 
-  const reader = body.getReader();
+  const reader = stream.getReader();
   const buffer = new Uint8Array(MAX_JSON_BYTES);
   let bytes = 0;
   let complete = false;
@@ -38,4 +40,10 @@ export async function readBoundedUtf8(response: object, signal: AbortSignal) {
   } catch {
     throw new ContractError('INVALID_UTF8');
   }
+}
+
+export function discardBody(response: object) {
+  const body: unknown = Reflect.get(response, 'body');
+  if (body instanceof ReadableStream && !body.locked) void body.cancel().catch(() => undefined);
+  if (body instanceof Readable) body.destroy();
 }

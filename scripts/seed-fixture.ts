@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { gitEnvironment } from './git-env.ts';
 
 const [destination, expiry = new Date(Date.now() + 7 * 86_400_000).toISOString()] = process.argv.slice(2);
 if (!destination || process.argv.length > 4 || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(expiry)
@@ -10,9 +11,9 @@ if (!destination || process.argv.length > 4 || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d
 
 const directory = resolve(destination);
 const project = resolve(import.meta.dirname, '..');
-const gitEnv = { ...process.env };
+const gitEnv = gitEnvironment();
 for (const [variable, field] of [['GIT_AUTHOR_NAME', 'user.name'], ['GIT_AUTHOR_EMAIL', 'user.email']] as const) {
-  gitEnv[variable] ||= execFileSync('git', ['-C', project, 'config', '--get', field], { encoding: 'utf-8' }).trim();
+  gitEnv[variable] ||= execFileSync('git', ['-C', project, 'config', '--get', field], { env: gitEnv, encoding: 'utf-8' }).trim();
 }
 gitEnv.GIT_COMMITTER_NAME ||= gitEnv.GIT_AUTHOR_NAME;
 gitEnv.GIT_COMMITTER_EMAIL ||= gitEnv.GIT_AUTHOR_EMAIL;
@@ -27,7 +28,7 @@ function save(path: string, data: unknown) {
   writeFileSync(join(directory, path), JSON.stringify(data, null, 2) + '\n');
 }
 function commit(message: string) {
-  git('add', '-A');
+  git('add', '-Af');
   git('commit', '-m', message);
   return git('rev-parse', 'HEAD');
 }

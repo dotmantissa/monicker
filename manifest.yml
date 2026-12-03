@@ -1,0 +1,25 @@
+modules:
+  bitbucket:repoMainMenuPage:
+    - key: monicker-repository-page
+      resource: main
+      resolver:
+        function: resolver
+      render: native
+      title: Monicker
+  function:
+    - key: resolver
+      handler: index.handler
+      timeoutSeconds: 15
+resources:
+  - key: main
+    path: src/frontend/index.tsx
+permissions:
+  scopes:
+    - read:repository:bitbucket
+app:
+  licensing:
+    enabled: false
+  runtime:
+    name: nodejs24.x
+    memoryMB: 256
+    architecture: arm64
